@@ -156,13 +156,8 @@ class OrderEdit extends Field
                 'itemable_type'=>$newOrderitem['itemable_type'],
                 'itemable_id'=>$newOrderitem['itemable_id'],
             ];
-            $orderProd = OrderItem::firstOrCreate($orderItemNew);
+            $orderProd = OrderItem::updateOrCreate($orderItemNew, $orderItem);
 
-            //update order item data
-            foreach($orderItem as $modelfield=>$modelvalue){
-                $orderProd->$modelfield = $modelvalue;
-            } //endforeach
-            $orderProd->save();
 
             //remove ordered quantity from stock only for products
             if ($orderProd->productitem_id){
