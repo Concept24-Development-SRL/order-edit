@@ -1,16 +1,16 @@
 <template>
-    <full-width-field :field="field" :errors="errors" :full-width-content="true">
+    <FullWidthField :field="field" :errors="errors" full-width-content="true">
 
-        <template slot="field" v-if="renderComponent">
+        <template #field >
 
             <!--invoice & delivery-->
-            <div class="flex">
+            <div class="flex" v-if="this.orderData.billing.length">
                 <div class="w-full">
                     <div class="bg-gray-700 text-white py-3 px-2 mb-2 mt-4 rounded text-uppercase   clearfix searchbar">
                         <i class="fas fa-file-invoice"></i> {{ __('Date facturare') }}
                     </div>
 
-                    <div class="mt-2 border border-2 rounded border-gray-400 p-2">
+                    <div class="mt-2 border border-2 rounded border-gray-400 p-2" v-if="this.orderData != undefined && this.orderData.billing.length">
                         <div v-if="this.orderData.billing.person_type == 'person'">
                             <div class="bg-gray-400 py-2 px-2 mb-2 mt-1 rounded clearfix">{{ __('Persoana fizica') }}</div>
                             <div class="flex">
@@ -118,7 +118,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-2 border border-2 rounded border-gray-400 p-2" v-show="this.field.user_billing.length">
+                    <div class="mt-2 border border-2 rounded border-gray-400 p-2" v-if="this.field.user_billing.length">
                         <div class="bg-gray-400 py-2 px-2 mb-2 mt-1 rounded clearfix">{{ __('Alege o alta adresa de facturare') }}
                         </div>
                         <div class="mb-2 pb-1 border-b border-gray-400" v-for="billingitem in this.field.user_billing">
@@ -148,12 +148,12 @@
             </div>
 
             <div class="flex">
-                <div class="w-full">
+                <div class="w-full" >
                     <div class="bg-gray-700 text-white py-3 px-2 mb-2 mt-4 rounded text-uppercase   clearfix searchbar">
                         <i class="fas fa-shipping-fast"></i> {{ __('Date livrare') }}
                     </div>
 
-                    <div class="mt-2 border border-2 rounded border-gray-400 p-2">
+                    <div class="mt-2 border border-2 rounded border-gray-400 p-2" v-if="this.orderData != undefined">
                         <div class="flex mt-1">
                             <div class="w-1/5">
                                 <label for="shipping_last_name" class="inline-block text-80 pt-2 leading-tight">{{ __('Nume') }}</label>
@@ -253,12 +253,13 @@
                     <div class="w-full">
                         <!--filters and searchbox-->
                         <div class="mt-4 mb-4 flex">
-                            <div class="w-full bg-gray-700 text-white p-2 rounded text-uppercase   clearfix searchbar"
-                                @click="toggleSearchProducts()">
-                                <span class="float-left pt-1"><i class="fas fa-search"></i> {{ __('Cauta produse') }}</span>
-                                <button type="button" class="float-right text-white p-1 pl-2 pr-2">
-                                    <i class="fas fa-angle-up"></i>
-                                </button>
+                            <div class="w-full bg-gray-700 text-white p-2 rounded text-uppercase   clearfix searchbar">
+                                <div class="flex" @click="toggleSearchProducts()">
+                                    <span class="float-left w-full pt-1"><i class="fas fa-search"></i> {{ __('Cauta produse') }}</span>
+                                    <button type="button" class="float-right text-white p-1 pl-2 pr-2 w-5">
+                                        <svg  fill="#fff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path  d="M177 255.7l136 136c9.4 9.4 9.4 24.6 0 33.9l-22.6 22.6c-9.4 9.4-24.6 9.4-33.9 0L160 351.9l-96.4 96.4c-9.4 9.4-24.6 9.4-33.9 0L7 425.7c-9.4-9.4-9.4-24.6 0-33.9l136-136c9.4-9.5 24.6-9.5 34-.1zm-34-192L7 199.7c-9.4 9.4-9.4 24.6 0 33.9l22.6 22.6c9.4 9.4 24.6 9.4 33.9 0l96.4-96.4 96.4 96.4c9.4 9.4 24.6 9.4 33.9 0l22.6-22.6c9.4-9.4 9.4-24.6 0-33.9l-136-136c-9.2-9.4-24.4-9.4-33.8 0z"/></svg>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -278,48 +279,51 @@
                                 <!--hits-->
                                 <div>
                                     <div class="grid grid-cols-12" v-for="(item, index) in this.items">
-                                        <div class="col-span-1">
-                                            <img class="rounded-lg pr-2" :src="item.gallery[0].image_path">
-                                        </div>
-                                        <div class="col-span-11">
-                                            <div class="text-lg mb-1">{{ item.title.ro }}</div>
-                                            <div class="text-sm mb-1">{{ item.productID }}
+                                        <div class="flex">
+                                            <div class="w-[90px]">
+                                                <img class="rounded-lg pr-2" :src="item.gallery[0].image_path">
                                             </div>
-                                            <div class="w-full mt-1">
-                                                <table class="table table-hover table-condensed w-full table-variants">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>{{ __('SKU') }}</th>
-                                                            <th>{{ __('Stoc') }}</th>
-                                                            <th>{{ __('Pret') }}</th>
-                                                            <th>&nbsp;</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr v-for="variant in item.variants"
-                                                            :class="(variant.in_stock < 1) ? 'bg-red-200' : ''">
+                                            <div class="w-full">
+                                                <div class="text-lg mb-1">{{ item.title.ro }}</div>
 
-                                                            <td width="40%">{{ variant.sku }}</td>
-                                                            <td width="20%" style="text-align:center">{{ variant.qty }}</td>
-                                                            <td width="20%" style="text-align:center"><span
-                                                                    class="text-red-600">{{ variant.price.verbose }}
-                                                                    lei</span>
-                                                                <span
-                                                                    v-show="variant.price_list.price > variant.price.price">|
-                                                                    <strike>{{ variant.price_list.price }}</strike> lei</span>
-                                                            </td>
-                                                            <td width="20%">
-                                                                <button type="button"
-                                                                    class="btn btn-primary btn-xs rounded p-1 w-full text-sm"
-                                                                    v-show="variant.in_stock > 0"
-                                                                    @click="addItem(item, variant)">
-                                                                    {{ __('adauga') }}
-                                                                    <i class="fas fa-plus-circle"></i>
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
+                                                <div class="w-full mt-1 5">
+                                                    <table class="table table-hover table-condensed w-full table-variants">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>{{ __('SKU') }}</th>
+                                                                <th>{{ __('Stoc') }}</th>
+                                                                <th>{{ __('Pret') }}</th>
+                                                                <th>&nbsp;</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr v-for="variant in item.variants"
+                                                                :class="(variant.in_stock < 1) ? 'bg-red-200' : ''">
+
+                                                                <td width="40%">{{ variant.sku }}</td>
+                                                                <td width="20%" style="text-align:center">{{ variant.qty }}</td>
+                                                                <td width="20%" style="text-align:center"><span
+                                                                        class="text-red-600">{{ variant.price.verbose }}
+                                                                        lei</span>
+                                                                    <span
+                                                                        v-show="variant.price_list.price > variant.price.price">|
+                                                                        <strike>{{ variant.price_list.price }}</strike> lei</span>
+                                                                </td>
+                                                                <td width="20%">
+                                                                    <button type="button"
+                                                                        class="btn btn-primary btn-xs rounded p-1  text-sm"
+                                                                        v-show="variant.in_stock > 0"
+                                                                        @click="addItem(item, variant)">
+                                                                        <div class="flex">
+                                                                        <span class="w-full">{{ __('adauga') }}</span>
+                                                                        <svg class="w-5" fill="#fff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M256 8C119 8 8 119 8 256s111 248 248 248 248-111 248-248S393 8 256 8zm144 276c0 6.6-5.4 12-12 12h-92v92c0 6.6-5.4 12-12 12h-56c-6.6 0-12-5.4-12-12v-92h-92c-6.6 0-12-5.4-12-12v-56c0-6.6 5.4-12 12-12h92v-92c0-6.6 5.4-12 12-12h56c6.6 0 12 5.4 12 12v92h92c6.6 0 12 5.4 12 12v56z"/></svg>
+                                                                        </div>
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -354,7 +358,7 @@
                     </div>
                 </div>
 
-                <div class="flex" v-show="this.orderData.products.length == 0">
+                <div class="flex" v-if="this.orderData != undefined && this.orderData.products.length == 0">
 
                     <div class="border border-2 border-gray-400 shadow p-4 rounded w-full relative">
 
@@ -365,7 +369,7 @@
                                     <i class="fal fa-exclamation-circle"></i> {{ __('Comanda nu are produse asociate') }}
                                 </div>
                                 <div class="text-red-500 mt-2">
-                                    <i class="fal fa-exclamation-triangle"></i>{{ __('Alegerea unui produs este obligatorie pentru a putea crea o comanda!') }} 
+                                    <i class="fal fa-exclamation-triangle"></i>{{ __('Alegerea unui produs este obligatorie pentru a putea crea o comanda!') }}
                                 </div>
                             </div>
 
@@ -373,45 +377,46 @@
                     </div>
                 </div>
 
-                <div v-show="this.orderData.products.length > 0">
-                    <draggable v-model="orderData.products" :sort="true" handle=".handleSortable">
+                <div  v-if="this.orderData != undefined && this.orderData.products.length > 0">
+                    <draggable v-model="orderData.products" :sort="true" handle=".handleSortable"  @change="log">
                         <div class="flex mb-4 item_offer" v-for="(itemOffer, indexOffer) in this.orderData.products"
                             :key="itemOffer.id">
 
                             <!--start item element-->
                             <div class="border border-2 border-gray-400 shadow rounded w-full relative">
 
-                                <div class="flex">
-                                    <div class="w-full tracking-wide bg-gray-400 p-2 rounded-t mb-2">
-                                        <a href="#" class="btn float-left hover:text-danger rounded-full">
-                                            <i class="fas fa-arrows-alt handleSortable"></i>
+                                <div class="w-full">
+                                    <div class="flex tracking-wide bg-gray-400 p-2 rounded-t mb-2">
+                                        <a href="#" class=" handleSortable w-5 btn float-left hover:text-danger rounded-full">
+                                            <svg  xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M352.2 425.8l-79.2 79.2c-9.4 9.4-24.6 9.4-33.9 0l-79.2-79.2c-15.1-15.1-4.4-41 17-41h51.2L228 284H127.2v51.2c0 21.4-25.9 32.1-41 17L7 272.9c-9.4-9.4-9.4-24.6 0-33.9L86.2 159.8c15.1-15.1 41-4.4 41 17V228H228V127.2h-51.2c-21.4 0-32.1-25.9-17-41l79.2-79.2c9.4-9.4 24.6-9.4 33.9 0l79.2 79.2c15.1 15.1 4.4 41-17 41h-51.2V228h100.8v-51.2c0-21.4 25.9-32.1 41-17l79.2 79.2c9.4 9.4 9.4 24.6 0 33.9L425.8 352.2c-15.1 15.1-41 4.4-41-17V284H284v100.8h51.2c21.4 0 32.1 25.9 17 41z"/></svg>
+<!--                                            <i class="fas fa-arrows-alt handleSortable"></i>-->
                                         </a>
-                                        <span class="float-left pl-2">{{ itemOffer.name }}</span>
-                                        <button type="button" class="btn float-right hover:text-danger rounded-full mr-2"
+                                        <div class="text-center pl-2 w-full">{{ itemOffer.name }} - {{itemOffer.sku}}</div>
+                                        <button type="button" class="w-5 btn float-right hover:text-danger rounded-full mr-2"
                                             @click="removeItem(itemOffer)">
-                                            <i class="fas fa-times"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M64 32C28.7 32 0 60.7 0 96L0 416c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-320c0-35.3-28.7-64-64-64L64 32zm79 143c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/></svg>
                                         </button>
                                     </div>
                                 </div>
                                 <div class="px-4 pb-4 pt-1">
                                     <div class="flex">
-                                        <div class="w-1/6">
+                                        <div class="w-[90px]">
                                             <img class="rounded h-20" :src="itemOffer.meta.image">
                                         </div>
                                         <div class="w-5/6 mt-1 md:mt-0 md:ml-6 text-left text-80">
 
-                                            <div class="uppercase tracking-wide text-sm mb-2 ml-4"
+                                            <div class="uppercase tracking-wide text-sm mb-1 ml-3"
                                                 v-show="itemOffer.productitem_id == 0">
                                                 {{ __('TIP CONFIGURATIE') }}
                                             </div>
-                                            <div class="uppercase tracking-wide text-sm mb-2 ml-4">
+                                            <div class="uppercase tracking-wide text-sm mb-1 ml-3">
                                                 {{ __('SKU') }} {{ itemOffer.sku }}
                                             </div>
-                                            <div class="uppercase tracking-wide text-sm mb-2 ml-4"
+                                            <div class="uppercase tracking-wide text-sm mb-1 ml-3"
                                                 v-show="itemOffer.meta.model">
                                                 {{ __('Model') }}: {{ itemOffer.meta.model }}
                                             </div>
-                                            <div class="uppercase tracking-wide text-sm mb-2 ml-4"
+                                            <div class="uppercase tracking-wide text-sm mb-1 ml-3"
                                                 v-show="itemOffer.meta.brand">
                                                 {{ __('Brand') }}: {{ itemOffer.meta.brand }}
                                             </div>
@@ -423,25 +428,25 @@
                                     <div class="mt-2 flex">
                                         <div class="w-full bg-gray-600 text-90 p-2 rounded-t">
                                             <div class="flex text-white font-bold">
-                                                <div class="w-2/5 text-uppercase   text-center">{{ __('Pret unitar') }}</div>
-                                                <div class="w-2/5 text-uppercase   text-center">{{ __('Nr. unitati') }}</div>
-                                                <div class="w-1/5 text-uppercase   text-right">{{ __('Pret') }}</div>
+                                                <div class="w-[25rem] text-uppercase   text-center">{{ __('Pret unitar') }}</div>
+                                                <div class="w-[25rem] text-uppercase   text-center">{{ __('Nr. unitati') }}</div>
+                                                <div class="w-full text-uppercase   text-right">{{ __('Pret') }}</div>
                                             </div>
                                         </div>
                                     </div>
                                     <div class="flex">
                                         <div class="w-full bg-gray-400 text-90 p-2 rounded-b">
                                             <div class="flex ">
-                                                <div class="w-2/5">
+                                                <div class="w-[25rem]">
                                                     <div class="mr-3">
-                                                        <input type="text" min="1" 
+                                                        <input type="text" min="1"
                                                             v-model="itemOffer.price_unit"
                                                             @change="updateItemPrice(itemOffer)"
                                                             class="text-sm w-full shadow appearance-none rounded py-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-center">
                                                     </div>
 
                                                 </div>
-                                                <div class="w-2/5 text-uppercase  ">
+                                                <div class="w-[25rem] text-uppercase  ">
                                                     <div class="mr-3">
                                                         <input type="number" min="1"
                                                             v-model="itemOffer.quantity" @change="updateQtyPrice(itemOffer)"
@@ -450,7 +455,7 @@
 
                                                 </div>
 
-                                                <div class="w-1/5 text-uppercase   text-right font-bold pt-2">
+                                                <div class="w-full text-uppercase   text-right font-bold pt-2">
                                                     <span class="pt-4">{{ formatNumber(itemOffer.total) }} lei</span>
                                                 </div>
                                             </div>
@@ -464,7 +469,7 @@
                     </draggable>
 
                     <!--discount, transport, total-->
-                    <div class="flex">
+                    <div class="flex" v-if="this.orderData != undefined">
                         <div class="border border-2 border-gray-400 shadow rounded w-full relative">
                             <div class="flex px-4 pt-4">
                                 <div class="w-full bg-gray-600 text-white px-2 py-1 rounded">
@@ -480,8 +485,8 @@
                             <div class="flex px-4 pt-2">
                                 <div class="w-full bg-gray-600 text-white px-2 py-1 rounded">
                                     <div class="flex">
-                                        <div class="w-10/12 text-uppercase   font-bold pt-2">{{ __('Discount') }}</div>
-                                        <div class="w-2/12 text-right font-bold">
+                                        <div class="w-full text-uppercase   font-bold pt-2">{{ __('Discount') }}</div>
+                                        <div class="w-1/5 text-right font-bold">
                                             <input type="text" v-model.number="orderData.info.discount_value"
                                                 class="text-sm w-full shadow appearance-none rounded py-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-center">
                                         </div>
@@ -492,8 +497,8 @@
                             <div class="flex px-4 pt-2">
                                 <div class="w-full bg-gray-600 text-white px-2 py-1 rounded">
                                     <div class="flex">
-                                        <div class="w-10/12 text-uppercase   font-bold pt-2">{{ __('Cost transport') }}</div>
-                                        <div class="w-2/12 text-right font-bold">
+                                        <div class="w-full text-uppercase   font-bold pt-2">{{ __('Cost transport') }}</div>
+                                        <div class="w-1/5 text-right font-bold">
                                             <input type="text" v-model.number="orderData.info.shipping_value"
                                                 class="text-sm w-full shadow appearance-none rounded py-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-center">
                                         </div>
@@ -518,18 +523,20 @@
             </div>
 
         </template>
-    </full-width-field>
+    </FullWidthField>
 </template>
 
 <script>
 
-import { FormField, HandlesValidationErrors } from 'laravel-nova';
-import draggable from 'vuedraggable';
+import { VueDraggableNext } from 'vue-draggable-next'
+
+import FullWidthField from "./FullWidthField.vue";
+import { DependentFormField, HandlesValidationErrors } from 'laravel-nova'
 
 export default {
-    mixins: [FormField, HandlesValidationErrors],
+    mixins: [DependentFormField, HandlesValidationErrors],
 
-    props: ['resourceName', 'resourceId', 'field', 'user'],
+    props: ['resourceName', 'resourceId', 'field'],
 
 
     computed: {
@@ -584,7 +591,8 @@ export default {
     },
 
     components: {
-        draggable
+        FullWidthField,
+        draggable: VueDraggableNext,
     },
 
     watch: {
@@ -592,6 +600,9 @@ export default {
         'orderData': function (newValue, oldValue) {
             this.value = newValue;
         }
+    },
+    created () {
+        this.setInitialValue();
     },
 
     methods: {
@@ -604,8 +615,8 @@ export default {
          * Set the initial, internal value for the field.
          */
         setInitialValue() {
-            var defaultValue = [];
 
+            var defaultValue = [];
             if (this.field.orderData) {
                 var val = this.field.orderData;
                 this.value = val;
@@ -653,8 +664,8 @@ export default {
                 itemable_type: '',
                 itemable_id: variant.id,
                 sku: variant.sku,
-                name: item.title + ' - ' + variant.name_ro,
-                price_unit: variant.price_selling,
+                name: item.title.ro,
+                price_unit: variant.price_selling.price,
                 quantity: 1,
                 can_change_qty: can_change_qty,
                 total: item.price,
@@ -671,16 +682,8 @@ export default {
 
             //show toasted message
             var toastedMessage = ' Produsul ' + newChild.name + ' a fost adaugat la comanda';
-            this.$toasted.show(toastedMessage, {
-                type: 'success',
-                position: 'top-right',
-                fullWidth: false,
-                iconPack: 'fontawesome',
-                icon: {
-                    name: 'fa-check',
-                    after: false // this will append the icon to the end of content
-                }
-            });
+            Nova.success(toastedMessage);
+
         },
 
 
@@ -736,19 +739,8 @@ export default {
         removeAllItems() {
             this.orderData.products = [];
 
-            this.$toasted.show(
-                'Produsele au fost sterse',
-                {
-                    type: 'outline',
-                    position: 'top-right',
-                    fullWidth: false,
-                    iconPack: 'fontawesome',
-                    icon: {
-                        name: 'fa-trash-alt',
-                        after: false // this will append the icon to the end of content
-                    }
+            Nova.error('Produsele au fost sterse');
 
-                });
         },
 
         /*
@@ -769,6 +761,8 @@ export default {
          * Fill the given FormData object with the field's internal value.
          */
         fill(formData) {
+
+
             let fillData = JSON.stringify(this.value);
             formData.append(this.field.attribute, fillData || '');
         },
@@ -790,6 +784,10 @@ export default {
                         )
                         .then(function (response) {
                             self.items = response.data.products;
+                            if(response.data.success)
+                                Nova.success(response.data.message);
+                            else
+                                Nova.error(response.data.message);
                             //self.items = ;
                         })
                         .catch(function (error) {
@@ -839,313 +837,3 @@ export default {
     },
 }
 </script>
-
-<style>
-.ais-Hits-item,
-.ais-InfiniteHits-item,
-.ais-InfiniteResults-item,
-.ais-Results-item {
-    margin-top: 1rem;
-    margin-left: 1rem;
-    padding: 1rem;
-    width: calc(25% - 1rem);
-    border: 1px solid #c4c8d8;
-    box-shadow: 0 2px 5px 0 #e3e5ec;
-}
-
-.ais-SearchBox-input {
-    padding: .5em 1.7rem !important;
-    height: 50px !important;
-}
-
-.searchbar {
-    cursor: pointer;
-}
-
-.bg-gray-700 {
-    background-color: #4a5568;
-}
-
-.bg-gray-600 {
-    background-color: #718096;
-}
-
-.bg-gray-400 {
-    background-color: #cbd5e0;
-}
-
-.bg-orange-200 {
-    background-color: #feebc8;
-}
-
-.bg-orange-300 {
-    background-color: #fbd38d;
-}
-
-.bg-orange-400 {
-    background-color: #f6ad55;
-}
-
-.bg-orange-500 {
-    background-color: #ed8936;
-}
-
-.bg-orange-600 {
-    background-color: #dd6b20;
-}
-
-.bg-orange-700 {
-    background-color: #c05621;
-}
-
-.bg-orange-800 {
-    background-color: #9c4221;
-}
-
-.bg-orange-900 {
-    background-color: #7b341e;
-}
-
-.bg-red-300 {
-    background-color: #feb2b2;
-}
-
-.bg-green-200 {
-    background-color: #c6f6d5;
-}
-
-.bg-green-300 {
-    background-color: #9ae6b4;
-}
-
-.bg-green-400 {
-    background-color: #68d391;
-}
-
-.bg-green-500 {
-    background-color: #48bb78;
-}
-
-.bg-green-600 {
-    background-color: #38a169;
-}
-
-.bg-green-700 {
-    background-color: #2f855a;
-}
-
-.bg-blue-200 {
-    background-color: #bee3f8;
-}
-
-.bg-blue-300 {
-    background-color: #90cdf4;
-}
-
-.bg-blue-400 {
-    background-color: #63b3ed;
-}
-
-.bg-blue-500 {
-    background-color: #4299e1;
-}
-
-.bg-red-800 {
-    background-color: #9b2c2c;
-}
-
-.text-red-500 {
-    color: #f56565;
-}
-
-.border-gray-400 {
-    border-color: #cbd5e0;
-}
-
-.border-gray-700 {
-    border-color: #4a5568;
-}
-
-.range-input {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    padding: 16px 8px !important;
-    width: 120px !important;
-    position: relative;
-    background-color: #fff;
-    border: 1px solid #cbd5e0;
-    border-radius: 5px;
-    font-size: 12px !important;
-}
-
-.range-label {
-    padding: 8px 5px;
-}
-
-.range-submit {
-    padding: 5px 8px;
-    height: 100%;
-}
-
-.border-gray-500 {
-    border-color: #a0aec0;
-}
-
-.right-40 {
-    right: 40px;
-}
-
-.btn {
-    @apply font-bold py-2 px-4 rounded;
-}
-
-.btn-blue {
-    @apply bg-blue-500 text-white;
-}
-
-.btn-blue:hover {
-    @apply bg-blue-700;
-}
-
-.btn-border-primary {
-    border-color: #4099de;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-    transition: opacity .2s;
-}
-
-.fade-enter,
-.fade-leave-to
-
-/* .fade-leave-active below version 2.1.8 */
-    {
-    opacity: 0;
-}
-
-.slide-fade-enter-active {
-    transition: all .2s ease;
-}
-
-.slide-fade-leave-active {
-    transition: all .2s cubic-bezier(1.0, 0.5, 0.8, 1.0);
-}
-
-.slide-fade-enter,
-.slide-fade-leave-to
-
-/* .slide-fade-leave-active below version 2.1.8 */
-    {
-    transform: translateX(10px);
-    opacity: 0;
-}
-
-.bounce-enter-active {
-    animation: bounce-in .5s;
-}
-
-.bounce-leave-active {
-    animation: bounce-in .5s reverse;
-}
-
-.bg-gray-bottom {
-    background-color: #78787B;
-}
-
-.badge {
-    text-transform: text-uppercase  ;
-    background: #f58120;
-    font-weight: bold;
-}
-
-.right-0 {
-    right: 0
-}
-
-.bottom-0 {
-    bottom: 0
-}
-
-.left-0 {
-    left: 0
-}
-
-.top-0 {
-    top: 0
-}
-
-.mt-3 {
-    margin-top: 0.75rem;
-}
-
-.mt-4 {
-    margin-top: 1rem;
-}
-
-.mt-5 {
-    margin-top: 1.25rem;
-}
-
-.mt-6 {
-    margin-top: 1.5rem;
-}
-
-.mt-8 {
-    margin-top: 2rem;
-}
-
-.mt-10 {
-    margin-top: 2.5rem;
-}
-
-.mt-12 {
-    margin-top: 3rem;
-}
-
-.mt-16 {
-    margin-top: 4rem;
-}
-
-.mt-20 {
-    margin-top: 5rem;
-}
-
-.table-variants td {
-    font-weight: 300;
-    color: var(--90);
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: var(--50);
-    padding-left: .75rem;
-    padding-right: .75rem;
-    height: 2.5rem;
-}
-
-
-.ais-Hits-item {
-    margin-top: 1rem;
-    margin-left: 1rem;
-    padding: 1rem;
-    width: calc(100% - 1rem);
-    border: none !important;
-    -webkit-box-shadow: 0 2px 5px 0 #e3e5ec;
-    box-shadow: 0 2px 5px 0 #e3e5ec;
-}
-
-@keyframes bounce-in {
-    0% {
-        transform: scale(0);
-    }
-
-    50% {
-        transform: scale(1.5);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-
-}
-</style>

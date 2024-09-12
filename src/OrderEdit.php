@@ -9,6 +9,8 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 
 class OrderEdit extends Field
 {
+
+
     /**
      * The field's component.
      *
@@ -23,16 +25,16 @@ class OrderEdit extends Field
      */
     public function order($order)
     {
-       
+
         $user_shipping = [];
         $user_billing = [];
         $shipping_taxes = [];
 
         if ($order->user_id){
             $user = $order->user;
-           
+
             $user_shipping = optional($user)->shipping_addresses;
-           
+
             $user_billing = optional($user)->billing_addresses();
             if($user_billing)
                 $user_billing->orderBy('person_type','asc')->get();
@@ -76,6 +78,8 @@ class OrderEdit extends Field
      */
     protected function fillAttributeFromRequest(NovaRequest $request,$requestAttribute, $model,$attribute)
     {
+
+
         $field = json_decode($request->{$attribute},true);
 
         //update billing data
@@ -118,9 +122,9 @@ class OrderEdit extends Field
             //scoateam cantitatile doar daca are id de varianta de produs
             if (!$prodOrder->productitem_id)
                 continue;
-         
+
             $productItem = $prodOrder->product_item;
-            
+
             $productItem->quantity = $productItem->quantity + $prodOrder->quantity;
             $productItem->save();
         }
@@ -170,7 +174,7 @@ class OrderEdit extends Field
                     $productitem->save();
                 } //endif
             } //endif
-            
+
 
             //calc new total order
             $order_new_total += $newOrderitem['total'];

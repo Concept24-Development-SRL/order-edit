@@ -9,6 +9,7 @@ use Laravel\Nova\Nova;
 
 class FieldServiceProvider extends ServiceProvider
 {
+
     /**
      * Bootstrap any application services.
      *
@@ -20,6 +21,23 @@ class FieldServiceProvider extends ServiceProvider
             Nova::script('order-edit', __DIR__.'/../dist/js/field.js');
             Nova::style('order-edit', __DIR__.'/../dist/css/field.css');
         });
+
+        // Routes
+        $this->app->booted(function () {
+            $this->routes();
+        });
+    }
+
+    protected function routes()
+    {
+        if ($this->app->routesAreCached()) {
+            return;
+        }
+
+        Route::middleware(['nova'])
+            ->namespace('Concept24\OrderEdit\Http\Controllers')
+            ->prefix('concept24/order-edit')
+            ->group(__DIR__.'/routes/api.php');
     }
 
     /**
@@ -29,9 +47,6 @@ class FieldServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        Route::middleware(['nova'])
-            ->namespace('Concept24\OrderEdit\Http\Controllers')
-            ->prefix('concept24/order-edit')
-            ->group(__DIR__.'/routes/api.php');
+        //
     }
 }

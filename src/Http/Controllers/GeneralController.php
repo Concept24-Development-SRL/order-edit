@@ -8,10 +8,10 @@ class GeneralController
     public function search($term = null)
     {
         $q = $term;
-
+        $data['success'] = false;
         $data['message'] = "";
         $data['products'] = [];
-        $code = 422;
+        $code = 200;
         if ($q)
         {
             $products = Product::active()->OfSearch($q)->orderBy('order','asc')->paginate(20);
@@ -27,7 +27,8 @@ class GeneralController
                 $data['products'][$product->id] = $product->toSearchableArray();
             }
             $data['message'] = $products->count().' '.__('produse gasite');
-            $code = 200;
+            $data['success'] = true;
+
         }
 
         return response()->json($data,$code);
