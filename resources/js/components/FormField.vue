@@ -429,7 +429,7 @@
 
                             <div class="flex flex-end p-4 w-full text-white rounded items-center">
                                 <div class="w-full text-uppercase text-gray-500 font-bold text-right">{{ __('Număr produse din comandă') }}</div>
-                                <div class="w-1/5 text-center font-bold">
+                                <div class="w-1/5 text-center font-bold text-gray-500">
                                     {{ totalQty }}
                                 </div>
                             </div>
