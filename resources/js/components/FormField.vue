@@ -426,6 +426,14 @@
                 <div v-if="this.orderData != undefined && this.orderData.products.length > 0" class="o1-divide-y">
                     <div class="flex" v-if="this.orderData != undefined">
                         <div class=" border-gray-400 shadow rounded w-full relative">
+
+                            <div class="flex flex-end p-4 w-full text-white rounded items-center">
+                                <div class="w-full text-uppercase text-gray-500 font-bold text-right">{{ __('Număr produse din comandă') }}</div>
+                                <div class="w-1/5 text-center font-bold">
+                                    {{ totalQty }}
+                                </div>
+                            </div>
+
                             <div class="flex px-4 pt-2">
                                 <div class="w-full bg-gray-600 text-white px-2 py-1 rounded">
                                     <div class="flex gap-4">
@@ -456,31 +464,16 @@
                                     </div>
                                 </div>
                             </div>
-
-                            <div class="flex flex-end p-4 w-full text-white rounded items-center">
-                                <div class="w-full text-uppercase text-gray-500 font-bold text-right">{{ __('Total comanda') }}</div>
-                                <div class="w-1/5 text-center font-bold">
-                                    {{ formatNumber(totalOfferValue) }} lei
-                                </div>
-                            </div>
-
-                            <div class="flex flex-end p-4 w-full text-white rounded items-center">
-                                <div class="w-full text-uppercase text-gray-500 font-bold text-right">{{ __('Număr produse din comandă') }}</div>
-                                <div class="w-1/5 text-center font-bold">
-                                    {{ totalQty }}
-                                </div>
-                            </div>
-
-                            <!-- <div class="flex px-4 pt-2 pb-4">
-                                <div class="w-full bg-gray-700 text-white p-2 rounded">
-                                    <div class="flex py-2">
-                                        <div class="w-1/2 text-uppercase   font-bold">{{ __('Total comanda') }}</div>
-                                        <div class="w-1/2 text-right font-bold"> {{ formatNumber(totalOfferValue) }} lei
+                            <div class="flex px-4 pt-2">
+                                <div class="w-full bg-gray-600 text-white px-2 py-1 rounded">
+                                    <div class="flex gap-4">
+                                        <label class="w-full text-uppercase text-gray-500 font-bold pt-2 text-right">{{ __('Total comanda') }}</label>
+                                        <div class="w-1/5 text-right font-bold">
+                                            <input type="text" :value="formatNumber(totalOfferValue) + ' lei'" readonly class="w-full block form-control form-control-bordered form-input text-center">
                                         </div>
                                     </div>
-
                                 </div>
-                            </div> -->
+                            </div>
                         </div>
                     </div>
                 </div>
