@@ -26,9 +26,10 @@ class OrderEdit extends Field
         $user_shipping  = [];
         $user_billing   = [];
         $shipping_taxes = [];
+        
+        $user = $order->user;
 
-        if ($order->user_id) {
-            $user          = $order->user;
+        if ($user) {
             $user_shipping = optional($user)->shipping_addresses;
             $user_billing  = optional($user)->billing_addresses->sortBy('person_type')->values();
         }
