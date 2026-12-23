@@ -9,7 +9,6 @@ use Laravel\Nova\Nova;
 
 class FieldServiceProvider extends ServiceProvider
 {
-
     /**
      * Bootstrap any application services.
      *
@@ -34,7 +33,7 @@ class FieldServiceProvider extends ServiceProvider
             return;
         }
 
-        Route::middleware(['nova'])
+        Route::middleware(['nova:api'])
             ->namespace('Concept24\OrderEdit\Http\Controllers')
             ->prefix('concept24/order-edit')
             ->group(__DIR__.'/routes/api.php');

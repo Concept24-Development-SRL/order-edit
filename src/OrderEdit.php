@@ -3,7 +3,9 @@
 namespace Concept24\OrderEdit;
 
 use App\Modules\Catalog\Models\ProductItem;
+use App\Modules\Catalog\Services\TaxBreakdown;
 use App\Modules\Orders\Models\OrderItem;
+use Illuminate\Support\Facades\DB;
 use Laravel\Nova\Fields\Field;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
@@ -26,10 +28,9 @@ class OrderEdit extends Field
         $user_shipping  = [];
         $user_billing   = [];
         $shipping_taxes = [];
-        
-        $user = $order->user;
 
-        if ($user) {
+        if ($order->user_id) {
+            $user          = $order->user;
             $user_shipping = optional($user)->shipping_addresses;
             $user_billing  = optional($user)->billing_addresses->sortBy('person_type')->values();
         }
@@ -37,10 +38,11 @@ class OrderEdit extends Field
         $order_info = [
             'orderID'        => $order->orderID,
             'payment_type'   => $order->payment_type,
-            'shipping_value' => $order->shipping_value,
-            'subtotal_value' => $order->subtotal_value,
+            // Numere, nu null: o comandă fără reducere avea discount_value null, iar totalul din formular ieșea „NaN lei”.
+            'shipping_value' => (float) $order->shipping_value,
+            'subtotal_value' => (float) $order->subtotal_value,
             'discount_name'  => $order->discount_name,
-            'discount_value' => $order->discount_value,
+            'discount_value' => (float) $order->discount_value,
             'total_value'    => $order->total_value,
             'total_qty'      => $order->total_qty,
             'total_weight'   => $order->total_weight,
@@ -53,7 +55,11 @@ class OrderEdit extends Field
                 'info'     => $order_info,
                 'billing'  => $order->billing,
                 'shipping' => $order->shipping,
-                'products' => $order->products,
+                // Bani ca numere: coloanele decimal ajung ca text („53.00”), iar suma rândurilor din formular le lipea.
+                'products' => $order->products->map(fn (OrderItem $item): array => array_merge($item->toArray(), [
+                    'price_unit' => (float) $item->price_unit,
+                    'total'      => (float) $item->total,
+                ]))->all(),
             ],
             'user_shipping'  => $user_shipping,
             'user_billing'   => $user_billing,
@@ -63,17 +69,24 @@ class OrderEdit extends Field
 
     /**
      * Hydrate the given attribute on the model based on the incoming request.
-     *
-     * @param  string  $requestAttribute
-     * @param  object  $model
-     * @param  string  $attribute
-     * @return void
      */
-    protected function fillAttributeFromRequest(NovaRequest $request, $requestAttribute, $model, $attribute)
+    protected function fillAttributeFromRequest(NovaRequest $request, string $requestAttribute, object $model, string $attribute): void
     {
-        $field = json_decode($request->{$attribute}, true);
+        DB::transaction(fn () => $this->applyEdit($request, $model, $attribute));
+    }
 
-        //update billing data
+    /**
+     * One transaction: a failure half-way must not leave stock restored but never taken again.
+     * Stock goes back and out through ProductItem::adjustStock(), the same guard as placement and
+     * cancellation (blocked SKUs untouched). No floor at zero, as at placement: an oversold SKU
+     * shows negative instead of being silently reset to 0.
+     */
+    private function applyEdit(NovaRequest $request, object $model, string $attribute): void
+    {
+        $field     = json_decode($request->{$attribute}, true);
+        $surcharge = $model->paymentSurcharge();
+
+        // update billing data
         $billingData             = $field['billing'];
         $billing                 = $model->billing;
         $billing->person_type    = $billingData['person_type'];
@@ -90,7 +103,7 @@ class OrderEdit extends Field
         $billing->postcode       = $billingData['postcode']       ?? '';
         $billing->save();
 
-        //update shipping data
+        // update shipping data
         $shippingData         = $field['shipping'];
         $shipping             = $model->shipping;
         $shipping->order_id   = $model->id;
@@ -107,28 +120,23 @@ class OrderEdit extends Field
             return;
         }
 
-        //adauga cantitatile pe produse inapoi in stoc
-        $productsInOrder = $model->products;
-        foreach ($productsInOrder as $prodOrder) {
-            //scoateam cantitatile doar daca are id de varianta de produs
-            if (! $prodOrder->productitem_id) {
-                continue;
+        $touchedItemIds = $model->products->pluck('productitem_id')->filter()->all();
+
+        // adauga cantitatile pe produse inapoi in stoc
+        foreach ($model->products as $prodOrder) {
+            if ($prodOrder->productitem_id) {
+                ProductItem::adjustStock((int) $prodOrder->productitem_id, $prodOrder->quantity);
             }
-
-            $productItem = $prodOrder->product_item;
-
-            $productItem->quantity += $prodOrder->quantity;
-            $productItem->save();
         }
 
-        //add new products
+        // add new products
         $order_new_total    = 0;
         $newlyAddedProducts = [];
         foreach ($field['products'] as $newOrderitem) {
             $orderItem = [
                 'order_id'      => $model->id,
                 'productitem_id'=> $newOrderitem['productitem_id'],
-                'parent_item'   => $newOrderitem['parent_item'],
+                'parent_item'   => $newOrderitem['parent_item'] ?? null,
                 'itemable_type' => $newOrderitem['itemable_type'] ?: ProductItem::class,
                 'itemable_id'   => $newOrderitem['itemable_id'],
                 'sku'           => $newOrderitem['sku'],
@@ -151,33 +159,32 @@ class OrderEdit extends Field
                 $newlyAddedProducts[] = $orderProd->id;
             }
 
-            //remove ordered quantity from stock only for products
+            // remove ordered quantity from stock only for products
             if ($orderProd->productitem_id) {
-                $productitem = ProductItem::find($newOrderitem['productitem_id']);
+                ProductItem::adjustStock((int) $newOrderitem['productitem_id'], -$newOrderitem['quantity']);
+                $touchedItemIds[] = (int) $newOrderitem['productitem_id'];
+            }
 
-                if ($productitem) {
-                    $newProdQty            = $productitem->quantity - $newOrderitem['quantity'];
-                    $productitem->quantity = ($newProdQty < 1) ? 0 : $newProdQty;
-                    $productitem->save();
-                } //endif
-            } //endif
-
-            //calc new total order
+            // calc new total order
             $order_new_total += $newOrderitem['total'];
 
-        } //endforeach
+        } // endforeach
 
-        //update order total fields
-        $model->total_qty      = $model->products()->sum('quantity');
-        $model->subtotal_value = round($field['info']['subtotal_value'], 3);
-        $model->discount_value = round($field['info']['discount_value'], 3);
-        $model->shipping_value = round($field['info']['shipping_value'], 3);
-        $model->total_value    = round($field['info']['total_value'], 3);
-        $model->save();
+        ProductItem::refreshAvailability($touchedItemIds);
 
         $keepedProducts = collect($field['products'])->pluck('id')->push($newlyAddedProducts)->flatten()->toArray();
 
         // remove products that are not in the order
         $model->products()->whereNotIn('id', $keepedProducts)->delete();
+
+        // Cantitatea și valoarea produselor din liniile rămase, nu din suma calculată în formular.
+        $model->total_qty      = $model->products()->sum('quantity');
+        $model->subtotal_value = round((float) $model->products()->sum('total'), 2);
+        $model->discount_value = round((float) $field['info']['discount_value'], 3);
+        $model->shipping_value = round((float) $field['info']['shipping_value'], 3);
+        $model->save();
+
+        // TVA-ul pe cote, garanția SGR și totalul (cu taxa plății, pe care formularul nu o știe)
+        TaxBreakdown::applyToOrder($model, $surcharge);
     }
 }
