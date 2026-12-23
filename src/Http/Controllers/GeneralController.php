@@ -14,7 +14,7 @@ class GeneralController
         $data['products'] = [];
         $code             = 200;
         if ($q) {
-            $products = Product::active()->OfSearch($q)->orderBy('order_column', 'asc')->paginate(20);
+            $products = Product::active()->OfSearch($q)->orderBy((new Product)->sortable['order_column_name'] ?? 'order_column', 'asc')->paginate(20);
         }
         if ($q && $products->count() == 0) {
             $data['message'] = __('Nu au fost gasite produse');

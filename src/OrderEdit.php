@@ -70,7 +70,7 @@ class OrderEdit extends Field
     /**
      * Hydrate the given attribute on the model based on the incoming request.
      */
-    protected function fillAttributeFromRequest(NovaRequest $request, string $requestAttribute, object $model, string $attribute): void
+    protected function fillAttributeFromRequest(NovaRequest $request, $requestAttribute, $model, $attribute): void
     {
         DB::transaction(fn () => $this->applyEdit($request, $model, $attribute));
     }
@@ -80,11 +80,12 @@ class OrderEdit extends Field
      * Stock goes back and out through ProductItem::adjustStock(), the same guard as placement and
      * cancellation (blocked SKUs untouched). No floor at zero, as at placement: an oversold SKU
      * shows negative instead of being silently reset to 0.
+     * A shop without these platform services (Nova 4) keeps the previous stock and total calculation.
      */
     private function applyEdit(NovaRequest $request, object $model, string $attribute): void
     {
         $field     = json_decode($request->{$attribute}, true);
-        $surcharge = $model->paymentSurcharge();
+        $surcharge = method_exists($model, 'paymentSurcharge') ? $model->paymentSurcharge() : 0.0;
 
         // update billing data
         $billingData             = $field['billing'];
@@ -125,7 +126,7 @@ class OrderEdit extends Field
         // adauga cantitatile pe produse inapoi in stoc
         foreach ($model->products as $prodOrder) {
             if ($prodOrder->productitem_id) {
-                ProductItem::adjustStock((int) $prodOrder->productitem_id, $prodOrder->quantity);
+                $this->moveStock((int) $prodOrder->productitem_id, $prodOrder->quantity);
             }
         }
 
@@ -161,7 +162,7 @@ class OrderEdit extends Field
 
             // remove ordered quantity from stock only for products
             if ($orderProd->productitem_id) {
-                ProductItem::adjustStock((int) $newOrderitem['productitem_id'], -$newOrderitem['quantity']);
+                $this->moveStock((int) $newOrderitem['productitem_id'], -$newOrderitem['quantity']);
                 $touchedItemIds[] = (int) $newOrderitem['productitem_id'];
             }
 
@@ -170,7 +171,9 @@ class OrderEdit extends Field
 
         } // endforeach
 
-        ProductItem::refreshAvailability($touchedItemIds);
+        if (method_exists(ProductItem::class, 'refreshAvailability')) {
+            ProductItem::refreshAvailability($touchedItemIds);
+        }
 
         $keepedProducts = collect($field['products'])->pluck('id')->push($newlyAddedProducts)->flatten()->toArray();
 
@@ -182,9 +185,34 @@ class OrderEdit extends Field
         $model->subtotal_value = round((float) $model->products()->sum('total'), 2);
         $model->discount_value = round((float) $field['info']['discount_value'], 3);
         $model->shipping_value = round((float) $field['info']['shipping_value'], 3);
+
+        if (! class_exists(TaxBreakdown::class)) {
+            $model->subtotal_value = round((float) $field['info']['subtotal_value'], 3);
+            $model->total_value    = round((float) $field['info']['total_value'], 3);
+            $model->save();
+
+            return;
+        }
+
         $model->save();
 
         // TVA-ul pe cote, garanția SGR și totalul (cu taxa plății, pe care formularul nu o știe)
         TaxBreakdown::applyToOrder($model, $surcharge);
+    }
+
+    /** Adds the (signed) quantity to a SKU's stock. */
+    private function moveStock(int $productItemId, $quantity): void
+    {
+        if (method_exists(ProductItem::class, 'adjustStock')) {
+            ProductItem::adjustStock($productItemId, $quantity);
+
+            return;
+        }
+
+        if ($item = ProductItem::find($productItemId)) {
+            $newQuantity    = $item->quantity + $quantity;
+            $item->quantity = $quantity < 0 ? max(0, $newQuantity) : $newQuantity;
+            $item->save();
+        }
     }
 }
